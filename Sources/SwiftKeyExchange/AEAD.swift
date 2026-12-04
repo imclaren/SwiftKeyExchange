@@ -42,6 +42,20 @@ public func AEADRandomKey(_ aead: KeyExchangeAEAD) throws -> Data {
     return nonce
 }
 
+/// The size, in bytes, of the key that a KeyExchangeStore derives for the provided type of authenticated encryption with associated data (AEAD).
+/// Both ciphers take a key of 32 bytes, so AES-GCM uses AES-256. With SHA-256 this is the size of the hash's digest, so the key is the same as in earlier versions.
+/// - Parameter aead: The Authenticated encryption with associated data (AEAD) type.
+/// - Throws: KeyExchangeError.invalidAEAD.
+/// - Returns: The key size in bytes.
+public func AEADKeyByteCount(_ aead: KeyExchangeAEAD) throws -> Int {
+    switch aead {
+    case .aesgcm, .chachapoly:
+        return 32
+    default:
+        throw KeyExchangeError.invalidAEAD
+    }
+}
+
 /// Authenticated encryption with associated data (AEAD) encrypt.
 /// - Parameters:
 ///   - aead: The Authenticated encryption with associated data (AEAD) type.
@@ -67,7 +81,10 @@ public func AEADEncrypt(
             nonce: try AES.GCM.Nonce(data: aeadNonce),
             additionalData: additionalData
         )
-        ciphertext = sealedBox.combined!.base64EncodedString()
+        guard let combined = sealedBox.combined else {
+            throw KeyExchangeError.invalidFormat
+        }
+        ciphertext = combined.base64EncodedString()
     case .chachapoly:
         let sealedBox = try ChaChaPolyEncrypt(
             symmetricKey: symmetricKey,
@@ -89,7 +106,7 @@ public func AEADEncrypt(
 ///   - ciphertext: The encrypted data to decrypt.
 ///   - aeadNonce: The nonce data.
 ///   - additionalData: The additionalData (which does not need to be secret) used when encrypting.
-/// - Throws: KeyExchangeError.invalidAEAD.
+/// - Throws: KeyExchangeError.invalidAEAD, or KeyExchangeError.invalidFormat when the ciphertext or the additionalData is not valid base64.
 /// - Returns: The decrypted plaintext.
 public func AEADDecrypt(
     aead: KeyExchangeAEAD,
@@ -98,19 +115,23 @@ public func AEADDecrypt(
     aeadNonce: String,
     additionalData: String
 ) throws -> Data {
+    guard let combined = Data(base64Encoded: ciphertext),
+          let additionalDataBytes = Data(base64Encoded: additionalData) else {
+        throw KeyExchangeError.invalidFormat
+    }
     var plaintext: Data
     switch aead {
     case .aesgcm:
         plaintext = try AESGCMDecrypt(
             symmetricKey: symmetricKey,
-            combined: Data(base64Encoded: ciphertext)!,
-            additionalData: Data(base64Encoded: additionalData)!
+            combined: combined,
+            additionalData: additionalDataBytes
         )
     case .chachapoly:
         plaintext = try ChaChaPolyDecrypt(
             symmetricKey: symmetricKey,
-            combined: Data(base64Encoded: ciphertext)!,
-            additionalData: Data(base64Encoded: additionalData)!
+            combined: combined,
+            additionalData: additionalDataBytes
         )
     default:
         throw KeyExchangeError.invalidAEAD

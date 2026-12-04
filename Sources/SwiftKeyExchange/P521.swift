@@ -19,7 +19,14 @@ public func P521PublicStore(_ key: String) throws -> P521.KeyAgreement.PublicKey
     guard let b = Data(base64Encoded: key) else {
         throw KeyExchangeError.invalidKey
     }
-    return try P521.KeyAgreement.PublicKey(rawRepresentation: b)
+    // Accept both CryptoKit's raw representation and the X9.63 representation (with a leading 0x04 byte) that Go's crypto/ecdh produces.
+    if let key = try? P521.KeyAgreement.PublicKey(rawRepresentation: b) {
+        return key
+    }
+    if let key = try? P521.KeyAgreement.PublicKey(x963Representation: b) {
+        return key
+    }
+    throw KeyExchangeError.invalidKey
 }
 
 /// Create a P521 eliptic curve private key.

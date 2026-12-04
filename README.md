@@ -154,7 +154,9 @@ Run the tests with the following command.
 The tests check fixed keys, nonces and ciphertexts that the tests of
 keyexchange also check, so that a change which breaks compatibility
 between the two libraries fails here. They cover Curve25519 with SHA-256,
-HKDF, AES-GCM and ChaCha20-Poly1305, and the extraction of PEM blocks.
+SHA-384 and SHA-512, HKDF, AES-GCM and ChaCha20-Poly1305, a P-256 key pair
+made by the Go library, messages with fields that are not valid base64,
+and the extraction of PEM blocks.
 
 ## Limitations
 
@@ -165,21 +167,6 @@ HKDF, AES-GCM and ChaCha20-Poly1305, and the extraction of PEM blocks.
   `KeyExchangeStore` keeps no record of the messages that it has opened.
   The caller must check the additional data, as SwiftPollManager and
   SwiftStreamManager do with timestamps.
-- **Only SHA-256 works with the two ciphers.** The derived key is as long as
-  the hash's digest. CryptoKit's AES-GCM accepts keys of 16, 24 or 32 bytes
-  and ChaCha20-Poly1305 accepts 32 bytes, so SHA-384 and SHA-512 make every
-  encryption fail with `incorrectKeySize`. The functions
-  `KeyExchange_Curve25519_SHA384_HKDF_AESGCM_Store` and
-  `KeyExchange_Curve25519_SHA512_HKDF_AESGCM_Store` therefore make stores
-  that cannot encrypt.
-- **Only Curve25519 keys have the same encoding as in keyexchange.** The
-  package passes NIST P-curve public keys in CryptoKit's raw
-  representation, which leaves out the leading byte that the Go library
-  writes. The tests cover interoperation only for Curve25519.
-- **Malformed base64 stops the program.** `decrypt` and `decryptAEADStore`
-  decode the nonces, the ciphertext and the additional data with forced
-  unwrapping, so a message with a field that is not valid base64 ends the
-  process. Messages from an untrusted source must be checked first.
 - **A store is not safe for concurrent use.** `KeyExchangeStore` has no
   locking, so changing its keys while another thread encrypts or decrypts
   is a data race.
@@ -212,13 +199,24 @@ the following fields. Each value is a byte string in standard base64.
 
 The key of each message is derived by HKDF with the store's hash. The input
 key is the ECDH shared secret, the salt is `KDFNonce` and the shared info
-is `AdditionalData`. The key is as long as the hash's digest. The message
-is sealed with that key, the AEAD nonce and the additional data.
+is `AdditionalData`. The key has the size that the cipher requires, which
+is 32 bytes for both AES-GCM (so AES-256) and ChaCha20-Poly1305. For SHA-256
+this is also the size of the hash's digest, so messages are the same as in
+earlier versions. For SHA-384 and SHA-512, the key is the first 32 bytes of
+the HKDF output. Earlier versions derived a key of 48 or 64 bytes for those
+two hashes, which neither cipher accepts, so no message made with them
+exists. The message is sealed with that key, the AEAD nonce and the
+additional data.
 
 Public and private keys are passed as the standard base64 encoding of
-CryptoKit's raw representation, which for Curve25519 is 32 bytes. The Go
-library keyexchange writes its `AEADStore` with the same field names and
-encodings.
+CryptoKit's raw representation, which for Curve25519 is 32 bytes. For the
+NIST curves, the raw representation leaves out the leading 0x04 byte that
+the Go library writes (64 bytes rather than 65 for P-256). A store accepts
+an external public key in either form, and the Go library does the same,
+so each side may keep sending the form that it sends now. A message with a
+field that is not valid base64 makes `decrypt` throw
+`KeyExchangeError.invalidFormat`. The Go library keyexchange writes its
+`AEADStore` with the same field names and encodings.
 
 ## Licence
 

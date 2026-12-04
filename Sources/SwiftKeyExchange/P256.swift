@@ -19,7 +19,14 @@ public func P256PublicStore(_ key: String) throws -> P256.KeyAgreement.PublicKey
     guard let b = Data(base64Encoded: key) else {
         throw KeyExchangeError.invalidKey
     }
-    return try P256.KeyAgreement.PublicKey(rawRepresentation: b)
+    // Accept both CryptoKit's raw representation and the X9.63 representation (with a leading 0x04 byte) that Go's crypto/ecdh produces.
+    if let key = try? P256.KeyAgreement.PublicKey(rawRepresentation: b) {
+        return key
+    }
+    if let key = try? P256.KeyAgreement.PublicKey(x963Representation: b) {
+        return key
+    }
+    throw KeyExchangeError.invalidKey
 }
 
 /// Create a P256 eliptic curve private key.

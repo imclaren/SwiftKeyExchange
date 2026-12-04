@@ -24,6 +24,7 @@ public extension SymmetricKey {
 ///   - kdf: The KeyExchangeKDF (Key derivation function (KDF)).
 ///   - nonce: The nonce.
 ///   - additionalData: The additionalData bytes (which do not need to be secret) used to create the SymmetricKey.
+///   - outputByteCount: The size of the key in bytes. Set to nil for a key as long as the hash's digest.
 /// - Throws: KeyExchangeError.invalidKDF
 /// - Returns: The SymmetricKey.
 public func KeyExchangeSymmetricKey<H>(
@@ -31,7 +32,8 @@ public func KeyExchangeSymmetricKey<H>(
     using hashFunction: H.Type,
     kdf: KeyExchangeKDF,
     nonce: any DataProtocol,
-    additionalData: any DataProtocol
+    additionalData: any DataProtocol,
+    outputByteCount: Int? = nil
 ) throws -> SymmetricKey where H : HashFunction {
     var symmetricKey: SymmetricKey
     switch kdf {
@@ -40,7 +42,7 @@ public func KeyExchangeSymmetricKey<H>(
             using: hashFunction,
             salt: nonce,
             sharedInfo: additionalData,
-            outputByteCount: hashFunction.Digest.byteCount
+            outputByteCount: outputByteCount ?? hashFunction.Digest.byteCount
         )
     default:
         throw KeyExchangeError.invalidKDF

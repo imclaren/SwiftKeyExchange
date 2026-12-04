@@ -261,7 +261,8 @@ public class KeyExchangeStore: ObservableObject {
             using: hashFunction,
             kdf: self.kdf,
             nonce: sn,
-            additionalData: additionalData
+            additionalData: additionalData,
+            outputByteCount: try AEADKeyByteCount(self.aead)
         )
             
         // Encrypt
@@ -408,6 +409,7 @@ public class KeyExchangeStore: ObservableObject {
     ///   - ciphertext: The encrypted text.
     ///   - aeadNonce: Nonce for authenticated encryption with associated data (AEAD).
     ///   - additionalData: The additionalData (which does not need to be secret) is used with both the key derivation function and when encrypting (using encryption with associated data (AEAD) encryption).
+    /// - Throws: KeyExchangeError.invalidFormat when a field is not valid base64.
     /// - Returns: The decrypted Data.
     public func decrypt(
         kdfNonce: String,
@@ -419,13 +421,19 @@ public class KeyExchangeStore: ObservableObject {
             throw KeyExchangeError.publicKeyNotSet
         }
         
+        guard let kdfNonceBytes = Data(base64Encoded: kdfNonce),
+              let additionalDataBytes = Data(base64Encoded: additionalData) else {
+            throw KeyExchangeError.invalidFormat
+        }
+
         // Derive symmetric key
         let symmetricKey = try KeyExchangeSymmetricKey(
             sharedSecret: self.sharedSecret!,
             using: hashFunction,
             kdf: self.kdf,
-            nonce: Data(base64Encoded: kdfNonce)!,
-            additionalData: Data(base64Encoded: additionalData)!
+            nonce: kdfNonceBytes,
+            additionalData: additionalDataBytes,
+            outputByteCount: try AEADKeyByteCount(self.aead)
         )
         
         // Decrypt
