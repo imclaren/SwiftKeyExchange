@@ -47,8 +47,8 @@ Intel. It only passes bytes to the standard library and back.
 
 Use it when all of the following are true:
 
-- the app must run on macOS 12 or 13, or on a later version below 26 and
-  still needs post-quantum encryption;
+- the app must run on a version of macOS earlier than 26, such as macOS 12,
+  and needs post-quantum encryption there;
 - the app exchanges encrypted messages with another program, such as a Go
   program that uses keyexchange version 2, or with another app that uses
   CryptoKit or this package.
