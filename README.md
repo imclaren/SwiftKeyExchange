@@ -1,25 +1,32 @@
 # SwiftKeyExchange
 
-SwiftKeyExchange is a Swift package that gives a macOS app on macOS 12 the
-post-quantum encryption of Apple's CryptoKit, which CryptoKit itself
-provides only from macOS 26. Where the system provides a feature, the
+> **Designed for code that must run on macOS 12 and later, up to the
+> versions before macOS 26.** Apple ended macOS updates for many Intel Macs
+> at macOS 12, so an app that supports those Macs must run on macOS 12, 13,
+> 14 and 15. On those versions, CryptoKit has no post-quantum algorithm,
+> and on macOS 12 and 13 it has no HPKE either. This package gives an app
+> on those versions X-Wing in HPKE, ML-KEM and SHA-3, from Go 1.26, the
+> last Go that runs on macOS 12, and it builds for Intel and for Apple
+> silicon. On macOS 26 and later, the same code uses CryptoKit itself.
+>
+> **For code that needs only macOS 26 or later, use CryptoKit directly.**
+> On macOS 26 and later, CryptoKit has X-Wing itself, and the Go program
+> can use `crypto/hpke` directly with the same suite,
+> `XWingMLKEM768X25519_SHA256_AES_GCM_256`.
+
+SwiftKeyExchange is a Swift package that gives a macOS app on macOS 12 to
+macOS 15 the post-quantum encryption of Apple's CryptoKit, which CryptoKit
+itself provides only from macOS 26. Where the system provides a feature, the
 package uses CryptoKit. Below that, it uses the Go standard library, which
 the package contains. Its Go counterpart is
 [imclaren/keyexchange](https://github.com/imclaren/keyexchange), and the
 two produce the same keys and messages.
 
-> **Designed for macOS 12, for older Intel Macs that cannot be upgraded
-> past it.** Apple ended macOS updates for many Intel Macs at macOS 12. On
-> macOS 12, CryptoKit has no HPKE and no post-quantum algorithm, so an app
-> there has no post-quantum key exchange of its own. This package gives
-> such an app X-Wing in HPKE, ML-KEM and SHA-3, from Go 1.26, the last Go
-> that runs on macOS 12, and it builds for Intel and for Apple silicon.
->
 > **For new apps, use [vero](https://github.com/imclaren/vero) instead.**
 > vero's native front end talks to its Go worker over a pipe, so the
 > messages never leave the two processes and need no encryption. This
 > package is maintained as an example of post-quantum encryption between a
-> Swift app and a Go program on macOS 12.
+> Swift app and a Go program on macOS 12 to macOS 15.
 
 ## Purpose
 
