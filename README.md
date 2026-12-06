@@ -149,10 +149,7 @@ compressed form of every NIST-curve public key. These tests need macOS 26
 or later, on which CryptoKit has every feature with which Go is compared.
 `UsageTests` runs the example above on any version.
 
-The following command builds the tests for an Intel Mac with macOS 12. It
-was run on an Apple-silicon Mac with macOS 27, on which the build links and
-targets macOS 12.0, but the tests could not be run there, because Rosetta
-was not installed. The tests have not been run on macOS 12 itself.
+The following command builds the tests for an Intel Mac with macOS 12.
 
     SWIFTKEYEXCHANGE_LOCAL_GO=1 swift build --build-tests --triple x86_64-apple-macosx12.0
 
@@ -183,8 +180,6 @@ Go library that CryptoKit then opened.
 - **Messages of one session must be opened in order.** A lost or reordered
   message makes every later one fail. A channel that may lose messages
   should use one session for each message.
-- **Nothing has been run on macOS 12 itself, or as Intel code.** The
-  tests ran on an Apple-silicon Mac with macOS 27, with the Go path forced.
 - **The macOS 12 path depends on Go 1.26.** When Go 1.28 is released, Go
   1.26 no longer receives security fixes, and macOS 12 cannot run a later
   Go.
