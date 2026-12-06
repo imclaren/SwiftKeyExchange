@@ -20,7 +20,7 @@ if ProcessInfo.processInfo.environment["SWIFTKEYEXCHANGE_LOCAL_GO"] == "1" {
     keyExchangeGo = .binaryTarget(
         name: "KeyExchangeGo",
         url: "https://github.com/imclaren/SwiftKeyExchange/releases/download/v2.0.0/KeyExchangeGo.xcframework.zip",
-        checksum: "112e46c1f2a8a255cff08c1c070ea5f2c96bceb06960c59ccb77fafaebddd8b8"
+        checksum: "006402cf5b8f13a6317889170780f76f69298b01716dbb2978bf747b74e00a44"
     )
 }
 
