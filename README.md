@@ -153,6 +153,12 @@ was not installed. The tests have not been run on macOS 12 itself.
 The Go side has its own tests in keyexchange, which open messages that
 CryptoKit encrypted.
 
+The release was checked as an app receives it. A new package that requires
+version 2.0.0, without `SWIFTKEYEXCHANGE_LOCAL_GO`, downloaded
+`KeyExchangeGo.xcframework.zip` from the release, checked it against the
+checksum in `Package.swift`, and sealed a message with X-Wing through the
+Go library that CryptoKit then opened.
+
 ## Limitations
 
 - **No post-quantum signatures below macOS 26.** CryptoKit has ML-DSA only
@@ -171,6 +177,8 @@ CryptoKit encrypted.
 - **Messages of one session must be opened in order.** A lost or reordered
   message makes every later one fail. A channel that may lose messages
   should use one session for each message.
+- **Nothing has been run on macOS 12 itself, or as Intel code.** The
+  tests ran on an Apple-silicon Mac with macOS 27, with the Go path forced.
 - **The macOS 12 path depends on Go 1.26.** When Go 1.28 is released, Go
   1.26 no longer receives security fixes, and macOS 12 cannot run a later
   Go.
