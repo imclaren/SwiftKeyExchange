@@ -1,31 +1,48 @@
-// swift-tools-version: 5.8
-// The swift-tools-version declares the minimum version of Swift required to build this package.
+// swift-tools-version: 5.9
 
+import Foundation
 import PackageDescription
+
+// KeyExchangeGo is the Go standard library code that SwiftKeyExchange calls
+// on macOS versions whose CryptoKit lacks a feature. It is built by
+// scripts/build-go-library.sh and published with each release. Set
+// SWIFTKEYEXCHANGE_LOCAL_GO=1 to use the copy that the script writes to
+// build/ instead, as the tests of an unreleased change must.
+//
+// A zip records the times of its files, so each build has another checksum.
+// To release, build the library once, put the checksum that the script
+// prints below, and attach that same build/KeyExchangeGo.xcframework.zip to
+// the GitHub release whose tag the URL names.
+let keyExchangeGo: Target
+if ProcessInfo.processInfo.environment["SWIFTKEYEXCHANGE_LOCAL_GO"] == "1" {
+    keyExchangeGo = .binaryTarget(name: "KeyExchangeGo", path: "build/KeyExchangeGo.xcframework")
+} else {
+    keyExchangeGo = .binaryTarget(
+        name: "KeyExchangeGo",
+        url: "https://github.com/imclaren/SwiftKeyExchange/releases/download/v2.0.0/KeyExchangeGo.xcframework.zip",
+        checksum: "112e46c1f2a8a255cff08c1c070ea5f2c96bceb06960c59ccb77fafaebddd8b8"
+    )
+}
 
 let package = Package(
     name: "SwiftKeyExchange",
     platforms: [
-        .macOS(.v10_15)
+        .macOS(.v12)
     ],
     products: [
-        // Products define the executables and libraries a package produces, and make them visible to other packages.
-        .library(
-            name: "SwiftKeyExchange",
-            targets: ["SwiftKeyExchange"]),
+        .library(name: "SwiftKeyExchange", targets: ["SwiftKeyExchange"])
     ],
-    dependencies: [
-        // Dependencies declare other packages that this package depends on.
-        // .package(url: /* package url */, from: "1.0.0"),
-     ],
     targets: [
-        // Targets are the basic building blocks of a package. A target can define a module or a test suite.
-        // Targets can depend on other targets in this package, and on products in packages this package depends on.
+        keyExchangeGo,
         .target(
             name: "SwiftKeyExchange",
-            dependencies: []),
-        .testTarget(
-            name: "SwiftKeyExchangeTests",
-            dependencies: ["SwiftKeyExchange"]),
+            dependencies: ["KeyExchangeGo"],
+            linkerSettings: [
+                .linkedFramework("CoreFoundation"),
+                .linkedFramework("Security"),
+                .linkedLibrary("resolv"),
+            ]
+        ),
+        .testTarget(name: "SwiftKeyExchangeTests", dependencies: ["SwiftKeyExchange"]),
     ]
 )

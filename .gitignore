@@ -7,3 +7,6 @@ xcuserdata/
 
 # SwiftPM build directory
 .build/
+
+# The Go library that scripts/build-go-library.sh builds.
+build/
