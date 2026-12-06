@@ -1,19 +1,25 @@
 # SwiftKeyExchange
 
-SwiftKeyExchange is a Swift package that gives a macOS app the post-quantum
-encryption of Apple's CryptoKit on every macOS from 12, including the
-versions whose CryptoKit does not have it. Where the system provides a
-feature, the package uses CryptoKit. Below that, it uses the Go standard
-library, which the package contains. Its Go counterpart is
-[imclaren/keyexchange](https://github.com/imclaren/keyexchange) version 2,
-and the two produce the same messages.
+SwiftKeyExchange is a Swift package that gives a macOS app on macOS 12 the
+post-quantum encryption of Apple's CryptoKit, which CryptoKit itself
+provides only from macOS 26. Where the system provides a feature, the
+package uses CryptoKit. Below that, it uses the Go standard library, which
+the package contains. Its Go counterpart is
+[imclaren/keyexchange](https://github.com/imclaren/keyexchange), and the
+two produce the same keys and messages.
 
+> **Designed for macOS 12, for older Intel Macs that cannot be upgraded
+> past it.** Apple ended macOS updates for many Intel Macs at macOS 12. On
+> macOS 12, CryptoKit has no HPKE and no post-quantum algorithm, so an app
+> there has no post-quantum key exchange of its own. This package gives
+> such an app X-Wing in HPKE, ML-KEM and SHA-3, from Go 1.26, the last Go
+> that runs on macOS 12, and it builds for Intel and for Apple silicon.
+>
 > **For new apps, use [vero](https://github.com/imclaren/vero) instead.**
 > vero's native front end talks to its Go worker over a pipe, so the
 > messages never leave the two processes and need no encryption. This
-> package is maintained as an example of how a Swift app and a Go program
-> can encrypt their messages post-quantum on macOS 12, for older Macs that
-> cannot update further.
+> package is maintained as an example of post-quantum encryption between a
+> Swift app and a Go program on macOS 12.
 
 ## Purpose
 
@@ -50,7 +56,7 @@ Use it when all of the following are true:
 - the app must run on a version of macOS earlier than 26, such as macOS 12,
   and needs post-quantum encryption there;
 - the app exchanges encrypted messages with another program, such as a Go
-  program that uses keyexchange version 2, or with another app that uses
+  program that uses keyexchange, or with another app that uses
   CryptoKit or this package.
 
 Do not use it in these cases:
@@ -90,7 +96,7 @@ API is not post-quantum.
 
 The following example sends one message to an app with X-Wing. In practice
 the sender is a different program, such as a Go program that uses
-keyexchange version 2, and only the public key, the encapsulated key and
+keyexchange, and only the public key, the encapsulated key and
 the ciphertexts pass between them. The same example is a test in
 `Tests/SwiftKeyExchangeTests/UsageTests.swift`.
 
